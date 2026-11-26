@@ -17,7 +17,14 @@
 body {
   margin: 0;
   min-width: 300px;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+#root {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
 }
 body::before {
   content: "";
@@ -56,7 +63,7 @@ svg:focus-visible {
   margin-inline: auto;
 }
 .topbar-inner {
-  height: 74px;
+  height: clamp(48px, 8dvh, 68px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -118,14 +125,17 @@ svg:focus-visible {
   background: #2b382e;
 }
 .shell {
-  padding-top: 42px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  padding: clamp(8px, 2dvh, 24px) 0 6px;
 }
 .intro {
   display: flex;
   align-items: end;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 34px;
+  margin-bottom: clamp(8px, 2dvh, 25px);
 }
 .region {
   color: var(--lime);
@@ -138,7 +148,7 @@ svg:focus-visible {
   margin: 0 0 13px;
 }
 h1 {
-  font-size: clamp(2.45rem, 5.3vw, 5.1rem);
+  font-size: clamp(1.65rem, min(5.3vw, 7dvh), 4.75rem);
   line-height: 0.97;
   letter-spacing: -0.073em;
   margin: 0;
@@ -192,11 +202,12 @@ h1 {
 }
 .game-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(330px, 370px);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 370px);
+  grid-template-rows: minmax(0, 1fr);
   gap: 20px;
 }
 .scene {
-  min-height: 570px;
+  min-height: 0;
   min-width: 0;
   border: 1px solid #495444;
   border-radius: 17px;
@@ -363,7 +374,9 @@ h1 {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 17px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(8px, 1.5dvh, 17px);
   border: 1px solid #3a473c;
   border-radius: 17px;
   background: var(--panel);
@@ -372,7 +385,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 11px;
-  margin-bottom: 15px;
+  margin-bottom: clamp(5px, 1.5dvh, 15px);
 }
 .panel-head h2 {
   font-size: 1.13rem;
@@ -390,13 +403,15 @@ h1 {
 }
 .atlas {
   position: relative;
+  flex: 1 0 112px;
+  min-height: 112px;
   border: 1px solid #586b59;
   border-radius: 11px;
   background: #202e27;
   overflow: hidden;
 }
 .google-guess-map {
-  height: clamp(310px, 33vw, 410px);
+  height: 100%;
   width: 100%;
   color-scheme: light;
 }
@@ -416,8 +431,7 @@ h1 {
 .regional-map {
   display: block;
   width: 100%;
-  max-height: 370px;
-  height: auto;
+  height: 100%;
   cursor: crosshair;
 }
 .regional-map[data-locked="true"] {
@@ -617,6 +631,7 @@ h1 {
 }
 .final-overlay {
   position: absolute;
+  z-index: 3;
   inset: 0;
   display: flex;
   flex-direction: column;
@@ -645,7 +660,7 @@ h1 {
   gap: 12px;
   color: #a9b8a8;
   font-size: 0.8rem;
-  padding: 19px 2px 25px;
+  padding: 7px 2px 0;
 }
 .footer span {
   display: flex;
@@ -706,9 +721,6 @@ h1 {
     grid-template-columns: minmax(0, 1fr) minmax(292px, 325px);
     gap: 14px;
   }
-  .scene {
-    min-height: 520px;
-  }
 }
 @media (max-width: 760px) {
   .topbar-inner,
@@ -716,7 +728,7 @@ h1 {
     width: calc(100% - 28px);
   }
   .topbar-inner {
-    height: 62px;
+    height: clamp(44px, 8dvh, 60px);
     gap: 7px;
   }
   .top-actions {
@@ -741,15 +753,15 @@ h1 {
     height: 36px;
   }
   .shell {
-    padding-top: 25px;
+    padding-top: 8px;
   }
   .intro {
     gap: 10px;
-    margin-bottom: 20px;
+    margin-bottom: 7px;
     align-items: start;
   }
   h1 {
-    font-size: clamp(2rem, 7vw, 3rem);
+    font-size: clamp(1.35rem, 6vw, 2.5rem);
     letter-spacing: -0.06em;
   }
   .region {
@@ -779,22 +791,86 @@ h1 {
   }
   .game-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .scene {
-    min-height: clamp(275px, 66vw, 430px);
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 7px;
   }
   .atlas {
     width: 100%;
   }
   .panel {
-    padding: 13px;
+    padding: 8px;
   }
   .panel-footer {
     margin-top: 8px;
   }
+  .footer,
+  .intro-text,
+  .panel-head p {
+    display: none;
+  }
+  .atlas {
+    flex-basis: 90px;
+    min-height: 90px;
+  }
+  .scene-chip,
+  .scene-round {
+    font-size: 0.68rem;
+    padding: 4px 7px;
+  }
+}
+
+/* Na niższych ekranach miejsce dostają przede wszystkim mapa i przyciski. */
+@media (max-height: 760px), (max-width: 760px) {
+  .intro-text,
+  .panel-footer {
+    display: none;
+  }
+  .panel-head,
+  .region {
+    margin-bottom: 5px;
+  }
+  .controls {
+    padding-top: 6px;
+  }
+  .pin-state {
+    margin-bottom: 5px;
+  }
+  .controls .hint-button {
+    margin: 2px 0 0;
+    padding: 6px;
+  }
+  .answer {
+    padding: 6px 0 0;
+  }
+  .answer p {
+    margin: 4px 0;
+  }
+  .answer button {
+    margin-top: 5px;
+  }
+}
+
+@media (max-height: 470px) {
+  .brand-mark,
+  .score-icon,
+  .panel-mark,
   .footer {
-    align-items: start;
-    font-size: 0.72rem;
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .topbar-inner,
+  .shell {
+    width: calc(100% - 16px);
+  }
+  .topbar .mode-button {
+    padding: 5px;
+  }
+  .top-actions .mode-button:not(.replay-button) {
+    max-width: 78px;
+  }
+  .top-actions .mode-button:not(.replay-button) svg {
+    display: none;
   }
 }

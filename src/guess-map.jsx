@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import boundary from "./boundary.json";
+import boundary from "./boundary.json" with { type: "json" };
 
 const bounds = { west: 21.56, north: 52.36, east: 24.19, south: 50.16 };
 const w = 360;

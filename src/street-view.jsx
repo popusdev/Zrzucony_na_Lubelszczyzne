@@ -1,8 +1,16 @@
 import React, { useEffect, useRef } from "react";
+import { znajdzPanorame } from "./losowanie-panoramy";
 
-export function StreetView({ maps, location, active, onStatus }) {
+export function StreetView({
+  maps,
+  location,
+  active,
+  onStatus,
+  onGoogleBlocked,
+}) {
   const container = useRef(null);
   const viewer = useRef(null);
+  const wykorzystane = useRef([]);
 
   useEffect(
     () => () => {
@@ -17,30 +25,28 @@ export function StreetView({ maps, location, active, onStatus }) {
       viewer.current?.setVisible(false);
       return;
     }
-    let cancelled = false;
-    const search = new maps.StreetViewService();
-    const { lat, lng, heading } = location.street;
+
+    const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      cancelled = true;
+      controller.abort();
       onStatus({
-        error:
-          "Street View nie odpowiedziało. Nadal możesz zagrać ze zdjęciem.",
+        error: "Google nie odpowiedziało na czas. Zagraj ze zdjęciem.",
       });
     }, 12000);
-    // Szukamy panoramy blisko zapisanego punktu startowego.
-    search.getPanorama(
-      {
-        location: { lat, lng },
-        radius: 85,
-        sources: [maps.StreetViewSource.OUTDOOR],
-      },
-      (data, status) => {
-        if (cancelled) return;
-        window.clearTimeout(timer);
-        if (status !== maps.StreetViewStatus.OK || !data?.location?.latLng) {
+
+    // Obiekt panoramy pozostaje ten sam, a w kolejnych rundach zmienia się jej pozycja.
+    async function pokazPanorame() {
+      try {
+        const miejsce = await znajdzPanorame(
+          maps,
+          wykorzystane.current,
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        if (!miejsce) {
           onStatus({
             error:
-              "Brak dostępnej panoramy. Możesz zagrać w tę rundę ze zdjęciem.",
+              "Nie znaleziono nowej panoramy. W tej rundzie zagraj ze zdjęciem.",
           });
           return;
         }
@@ -52,18 +58,35 @@ export function StreetView({ maps, location, active, onStatus }) {
             enableCloseButton: false,
           });
         }
-        viewer.current.setPano(data.location.pano);
-        viewer.current.setPov({ heading, pitch: 1 });
+        viewer.current.setPano(miejsce.pano);
+        viewer.current.setPov({
+          heading: Math.floor(Math.random() * 360),
+          pitch: 0,
+        });
         viewer.current.setZoom(0);
         viewer.current.setVisible(true);
-        onStatus({ location, answer: data.location.latLng.toJSON() });
-      },
-    );
+        wykorzystane.current.push(miejsce);
+        onStatus({ location, answer: miejsce.answer });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (error.message === "GOOGLE_MAPS_ACCESS_BLOCKED") {
+          onGoogleBlocked();
+        } else {
+          onStatus({
+            error: "Street View nie jest teraz dostępne. Zagraj ze zdjęciem.",
+          });
+        }
+      } finally {
+        window.clearTimeout(timer);
+      }
+    }
+
+    pokazPanorame();
     return () => {
-      cancelled = true;
+      controller.abort();
       window.clearTimeout(timer);
     };
-  }, [maps, location, active, onStatus]);
+  }, [maps, location, active, onStatus, onGoogleBlocked]);
 
   return (
     <div

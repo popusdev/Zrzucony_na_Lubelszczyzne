@@ -3,6 +3,8 @@ import { GuessMap } from "./guess-map";
 import { GoogleGuessMap } from "./google-guess-map";
 import { useGoogleMaps } from "./google-maps";
 import { StreetView } from "./street-view";
+import { odczytajUstawieniaGoogle } from "./ustawienia-google";
+import { podpowiedzDoPanoramy } from "./losowanie-panoramy";
 import { photoSource, photoLicenseUrl } from "./locations";
 import {
   drawRounds,
@@ -93,8 +95,9 @@ export default function Gra() {
   const [results, setResults] = useState([]);
   const [hintUsed, setHintUsed] = useState(false);
   const [finished, setFinished] = useState(false);
-  const [apiKey, setApiKey] = useState(presetKey);
-  const [liveMode, setLiveMode] = useState(Boolean(presetKey));
+  const [googleAllowed, setGoogleAllowed] = useState(false);
+  const [apiKey, setApiKey] = useState("");
+  const [liveMode, setLiveMode] = useState(false);
   const [streetStatus, setStreetStatus] = useState(null);
   const [mapFailed, setMapFailed] = useState(false);
   const [dialog, setDialog] = useState(null);
@@ -103,17 +106,19 @@ export default function Gra() {
 
   const current = rounds[index];
   const result = results[index];
-  const google = useGoogleMaps(apiKey);
-  const hasGoogleMap = Boolean(google?.maps) && !mapFailed;
+  const google = useGoogleMaps(googleAllowed && !mapFailed ? apiKey : "");
+  const maps = google?.maps;
+  const hasGoogleMap = Boolean(maps);
   const total = results.reduce((sum, round) => sum + round.points, 0);
-  const wantsStreet = liveMode && Boolean(current.street);
+  const wantsStreet =
+    googleAllowed && !mapFailed && (result ? result.street : liveMode);
   const liveReady =
     wantsStreet &&
-    Boolean(google?.maps) &&
+    Boolean(maps) &&
     streetStatus?.location === current &&
     Boolean(streetStatus.answer);
   const streetError = wantsStreet && (google?.error || streetStatus?.error);
-  const loading = wantsStreet && !liveReady && !streetError;
+  const loading = wantsStreet && !showPhoto && !liveReady && !streetError;
   const useStreet = liveReady && !showPhoto;
   const displayPhoto = !useStreet;
   const changeStreetStatus = useCallback(setStreetStatus, []);
@@ -130,13 +135,14 @@ export default function Gra() {
         });
         if (!response.ok) return;
         const settings = await response.json();
-        if (controller.signal.aborted) return;
-        const configuredKey =
-          typeof settings.googleMapsKey === "string"
-            ? settings.googleMapsKey.trim()
-            : "";
-        if (configuredKey) {
-          setApiKey(configuredKey);
+        const { wlaczone, klucz: key } = odczytajUstawieniaGoogle(
+          settings,
+          presetKey,
+        );
+        if (controller.signal.aborted || !wlaczone) return;
+        setGoogleAllowed(true);
+        if (key) {
+          setApiKey(key);
           setLiveMode(true);
         }
       } catch {
@@ -167,7 +173,10 @@ export default function Gra() {
     if (!guess || result || loading) return;
     const answer = useStreet ? streetStatus.answer : current;
     const roundResult = getRoundResult(guess, answer, hintUsed);
-    setResults([...results, { location: current, answer, ...roundResult }]);
+    setResults([
+      ...results,
+      { location: current, answer, street: useStreet, ...roundResult },
+    ]);
   }
 
   function resetRound() {
@@ -199,7 +208,7 @@ export default function Gra() {
   function activateStreet(event) {
     event.preventDefault();
     const key = new FormData(event.currentTarget).get("googleKey").trim();
-    if (!key) return;
+    if (!googleAllowed || mapFailed || google?.error || !key) return;
     setStreetStatus(null);
     setShowPhoto(false);
     if (key !== apiKey) setMapFailed(false);
@@ -225,15 +234,20 @@ export default function Gra() {
             </span>
           </a>
           <div className="top-actions">
+            <button className="mode-button replay-button" onClick={replay}>
+              Zagraj ponownie
+            </button>
             <button
               className="quiet-button how"
               onClick={() => setDialog("help")}
             >
               <Icon name="help" /> <span>Jak grać</span>
             </button>
-            <button className="mode-button" onClick={() => setDialog("view")}>
-              <Icon name="layers" /> <span>Mapa i Street View</span>
-            </button>
+            {googleAllowed && !mapFailed && !google?.error && (
+              <button className="mode-button" onClick={() => setDialog("view")}>
+                <Icon name="layers" /> <span>Mapa i Street View</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -278,13 +292,14 @@ export default function Gra() {
               src={`${base}media/field-${current.photo}.jpg`}
               alt="Widok miejsca do odgadnięcia"
             />
-            {google?.maps && (
+            {maps && (
               <div className="live-layer" data-visible={useStreet}>
                 <StreetView
-                  maps={google.maps}
-                  active={wantsStreet}
+                  maps={maps}
+                  active={wantsStreet && !finished}
                   location={current}
                   onStatus={changeStreetStatus}
+                  onGoogleBlocked={handleMapError}
                 />
               </div>
             )}
@@ -303,10 +318,8 @@ export default function Gra() {
               <span className="scene-chip">
                 <span className="status-dot" />
                 {useStreet
-                  ? "Google Street View"
-                  : liveMode && !current.street
-                    ? "Runda fotograficzna"
-                    : "Tryb fotograficzny"}
+                  ? "Losowa panorama Street View"
+                  : "Tryb fotograficzny"}
               </span>
               <span className="scene-round">
                 RUNDA {String(index + 1).padStart(2, "0")} /{" "}
@@ -316,16 +329,22 @@ export default function Gra() {
             {hintUsed && !finished && (
               <div className="scene-hint" role="status">
                 <Icon name="help" />
-                <span>{current.hint}</span>
+                <span>
+                  {useStreet
+                    ? podpowiedzDoPanoramy(streetStatus.answer)
+                    : current.hint}
+                </span>
               </div>
             )}
-            {(loading || streetError) && !finished && (
+            {(loading || (streetError && !showPhoto)) && !finished && (
               <div className="street-status" role="status">
-                {loading ? "Ładowanie panoramy Google…" : streetError}
+                {loading
+                  ? "Losowanie panoramy w województwie lubelskim…"
+                  : streetError}
                 {loading && (
                   <button
                     className="quiet-button"
-                    onClick={() => setLiveMode(false)}
+                    onClick={() => setShowPhoto(true)}
                   >
                     Graj ze zdjęciem
                   </button>
@@ -368,7 +387,7 @@ export default function Gra() {
                   z {formatNumber(rounds.length * maxPoints)} możliwych
                 </span>
                 <button className="primary" onClick={replay}>
-                  Zagraj jeszcze raz
+                  Zagraj ponownie
                 </button>
               </div>
             )}
@@ -399,7 +418,7 @@ export default function Gra() {
             <div className="atlas" hidden={finished}>
               {hasGoogleMap ? (
                 <GoogleGuessMap
-                  maps={google.maps}
+                  maps={maps}
                   round={current}
                   guess={guess}
                   onGuess={setGuess}
@@ -422,7 +441,9 @@ export default function Gra() {
             {!finished && !hasGoogleMap && (
               <div className="map-note">
                 {google?.error || mapFailed ? (
-                  "Mapa Google jest niedostępna. Możesz zagrać na mapie regionu."
+                  "Usługi Google są niedostępne. Możesz zagrać ze zdjęciami i mapą regionu."
+                ) : !googleAllowed ? (
+                  "Tryb fotograficzny · usługi Google wyłączone"
                 ) : apiKey ? (
                   "Ładowanie mapy Google…"
                 ) : (
@@ -437,7 +458,9 @@ export default function Gra() {
                 {results.map((entry) => (
                   <li key={entry.location.city}>
                     <div>
-                      <strong>{entry.location.city}</strong>
+                      <strong>
+                        {entry.street ? "Losowa panorama" : entry.location.city}
+                      </strong>
                       <span>{formatDistance(entry.distance)} od celu</span>
                     </div>
                     <b>{formatNumber(entry.points)} pkt</b>
@@ -450,15 +473,31 @@ export default function Gra() {
                   <div className="answer" aria-live="polite">
                     <div className="answer-heading">
                       <span>
-                        <strong>{current.city}</strong>
-                        <small>{current.name}</small>
+                        <strong>
+                          {result.street ? "Losowa panorama" : current.city}
+                        </strong>
+                        <small>
+                          {result.street
+                            ? `${result.answer.lat.toFixed(4)}, ${result.answer.lng.toFixed(4)}`
+                            : current.name}
+                        </small>
                       </span>
                       <b>+{formatNumber(result.points)} pkt</b>
                     </div>
                     <p>
-                      {formatDistance(result.distance)} od celu. {current.fact}
+                      {formatDistance(result.distance)} od celu.{" "}
+                      {!result.street && current.fact}
                     </p>
-                    {current.source && (
+                    {result.street && (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${result.answer.lat},${result.answer.lng}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Otwórz punkt w Mapach Google
+                      </a>
+                    )}
+                    {!result.street && current.source && (
                       <a href={current.source} target="_blank" rel="noreferrer">
                         Dowiedz się więcej
                       </a>
@@ -486,7 +525,7 @@ export default function Gra() {
                     </button>
                     <button
                       className="hint-button"
-                      disabled={hintUsed}
+                      disabled={hintUsed || loading}
                       onClick={() => setHintUsed(true)}
                     >
                       <Icon name="help" size={17} />
@@ -618,7 +657,7 @@ export default function Gra() {
                 </button>
               </form>
             )}
-            {liveReady && (
+            {liveReady && !result && (
               <button
                 className="hint-button"
                 onClick={() => {
