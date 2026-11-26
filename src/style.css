@@ -342,7 +342,6 @@ h1 {
 .photo-credit a {
   text-underline-offset: 2px;
 }
-.scene-hint,
 .street-status {
   position: absolute;
   left: 15px;
@@ -353,16 +352,6 @@ h1 {
   align-items: center;
   padding: 10px 14px;
   font-size: 0.9rem;
-}
-.scene-hint {
-  top: auto;
-  bottom: 55px;
-  border-radius: 9px;
-  background: #e1f8a9;
-  color: #23301d;
-}
-.scene-hint svg {
-  flex-shrink: 0;
 }
 .street-status .quiet-button {
   padding: 2px;
@@ -492,6 +481,32 @@ h1 {
 .controls {
   padding-top: 13px;
 }
+.round-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 9px;
+  margin-top: 5px;
+  border: 1px solid #a7c276;
+  border-radius: 8px;
+  background: #e1f8a9;
+  color: #23301d;
+  font-size: 0.81rem;
+}
+
+.round-hint svg {
+  flex-shrink: 0;
+}
+
+.round-hint small {
+  margin-left: 4px;
+  font-weight: 500;
+}
+
+.round-hint p {
+  margin: 2px 0 0;
+}
+
 .pin-state {
   display: flex;
   align-items: center;

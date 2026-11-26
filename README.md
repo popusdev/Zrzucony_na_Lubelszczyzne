@@ -90,8 +90,10 @@ przeglądarkowy ograniczony do Maps JavaScript API i adresu gry, np.
 - **Netlify Drop** — w wygenerowanym folderze `dist` uzupełnij
   `maps-config.json`, np. `{"googleMapsEnabled": true, "googleMapsKey": "TWÓJ_KLUCZ"}`, i ponownie
   wgraj `dist` na stronie istniejącego projektu.
-- **Lokalnie** — możesz wpisać klucz w grze lub ustawić
-  `VITE_GOOGLE_MAPS_KEY` w lokalnym pliku `.env.local`.
+- **Lokalnie** — ustaw `VITE_GOOGLE_MAPS_KEY` w lokalnym pliku `.env.local`.
+
+Przełącznik w górnym pasku zmienia panoramę na zdjęcia i pozwala wrócić do
+Street View. Menu konfiguracji klucza nie jest dostępne w grze.
 
 Jeśli po maksymalnie ośmiu próbach nie ma odpowiedniej panoramy albo Google
 nie odpowiada, gra pokazuje zdjęcie i pozwala dokończyć rundę.

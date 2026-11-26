@@ -11,11 +11,13 @@ export function StreetView({
   const container = useRef(null);
   const viewer = useRef(null);
   const wykorzystane = useRef([]);
+  const aktualnaPanorama = useRef(null);
 
   useEffect(
     () => () => {
       viewer.current?.setVisible(false);
       viewer.current = null;
+      aktualnaPanorama.current = null;
     },
     [maps],
   );
@@ -23,6 +25,13 @@ export function StreetView({
   useEffect(() => {
     if (!maps || !active) {
       viewer.current?.setVisible(false);
+      return;
+    }
+
+    // Powrót ze zdjęcia w tej samej rundzie pokazuje tę samą panoramę.
+    if (viewer.current && aktualnaPanorama.current?.location === location) {
+      viewer.current.setVisible(true);
+      onStatus(aktualnaPanorama.current);
       return;
     }
 
@@ -66,7 +75,8 @@ export function StreetView({
         viewer.current.setZoom(0);
         viewer.current.setVisible(true);
         wykorzystane.current.push(miejsce);
-        onStatus({ location, answer: miejsce.answer });
+        aktualnaPanorama.current = { location, answer: miejsce.answer };
+        onStatus(aktualnaPanorama.current);
       } catch (error) {
         if (controller.signal.aborted) return;
         if (error.message === "GOOGLE_MAPS_ACCESS_BLOCKED") {

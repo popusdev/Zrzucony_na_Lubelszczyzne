@@ -101,7 +101,7 @@ export default function Gra() {
   const [liveMode, setLiveMode] = useState(false);
   const [streetStatus, setStreetStatus] = useState(null);
   const [mapFailed, setMapFailed] = useState(false);
-  const [dialog, setDialog] = useState(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [showPhoto, setShowPhoto] = useState(false);
   const modal = useRef(null);
 
@@ -118,7 +118,11 @@ export default function Gra() {
     Boolean(maps) &&
     streetStatus?.location === current &&
     Boolean(streetStatus.answer);
-  const streetError = wantsStreet && (google?.error || streetStatus?.error);
+  const streetError =
+    wantsStreet &&
+    (google?.error
+      ? "Street View jest teraz niedostępne. Możesz zagrać ze zdjęciem."
+      : streetStatus?.error);
   const loading = wantsStreet && !showPhoto && !liveReady && !streetError;
   const useStreet = liveReady && !showPhoto;
   const displayPhoto = !useStreet;
@@ -166,9 +170,9 @@ export default function Gra() {
   }, [rounds]);
 
   useEffect(() => {
-    if (dialog && !modal.current.open) modal.current.showModal();
-    if (!dialog && modal.current.open) modal.current.close();
-  }, [dialog]);
+    if (helpOpen && !modal.current.open) modal.current.showModal();
+    if (!helpOpen && modal.current.open) modal.current.close();
+  }, [helpOpen]);
 
   function submitGuess() {
     if (!guess || result || loading) return;
@@ -217,16 +221,11 @@ export default function Gra() {
     resetRound();
   }
 
-  function activateStreet(event) {
-    event.preventDefault();
-    const key = new FormData(event.currentTarget).get("googleKey").trim();
-    if (!googleAllowed || mapFailed || google?.error || !key) return;
-    setStreetStatus(null);
+  function przelaczWidok() {
+    setLiveMode(!(liveMode && !showPhoto));
     setShowPhoto(false);
-    if (key !== apiKey) setMapFailed(false);
-    setApiKey(key);
-    setLiveMode(true);
-    setDialog(null);
+    setGuess(null);
+    if (streetStatus?.error && !liveMode) setStreetStatus(null);
   }
 
   return (
@@ -251,15 +250,28 @@ export default function Gra() {
             </button>
             <button
               className="quiet-button how"
-              onClick={() => setDialog("help")}
+              onClick={() => setHelpOpen(true)}
             >
               <Icon name="help" /> <span>Jak grać</span>
             </button>
-            {googleAllowed && !mapFailed && !google?.error && (
-              <button className="mode-button" onClick={() => setDialog("view")}>
-                <Icon name="layers" /> <span>Mapa i Street View</span>
-              </button>
-            )}
+            {googleAllowed &&
+              apiKey &&
+              !mapFailed &&
+              !google?.error &&
+              (!result || finished) && (
+                <button
+                  type="button"
+                  className="mode-button"
+                  onClick={przelaczWidok}
+                >
+                  <Icon name={liveMode && !showPhoto ? "photo" : "layers"} />
+                  <span>
+                    {liveMode && !showPhoto
+                      ? "Przełącz na zdjęcia"
+                      : "Przełącz na Street View"}
+                  </span>
+                </button>
+              )}
           </div>
         </div>
       </header>
@@ -336,16 +348,6 @@ export default function Gra() {
                 {String(rounds.length).padStart(2, "0")}
               </span>
             </div>
-            {hintUsed && !finished && (
-              <div className="scene-hint" role="status">
-                <Icon name="help" />
-                <span>
-                  {useStreet
-                    ? podpowiedzDoPanoramy(streetStatus.answer)
-                    : current.hint}
-                </span>
-              </div>
-            )}
             {(loading || (streetError && !showPhoto)) && !finished && (
               <div className="street-status" role="status">
                 {loading
@@ -449,17 +451,11 @@ export default function Gra() {
             </div>
             {!finished && !hasGoogleMap && (
               <div className="map-note">
-                {google?.error || mapFailed ? (
-                  "Usługi Google są niedostępne. Możesz zagrać ze zdjęciami i mapą regionu."
-                ) : !googleAllowed ? (
-                  "Tryb fotograficzny · usługi Google wyłączone"
-                ) : apiKey ? (
-                  "Ładowanie mapy Google…"
-                ) : (
-                  <button type="button" onClick={() => setDialog("view")}>
-                    Włącz mapę Google z widokiem ulic
-                  </button>
-                )}
+                {google?.error || mapFailed
+                  ? "Usługi Google są niedostępne. Możesz zagrać ze zdjęciami i mapą regionu."
+                  : apiKey
+                    ? "Ładowanie mapy Google…"
+                    : "Tryb fotograficzny"}
               </div>
             )}
             {finished ? (
@@ -556,17 +552,30 @@ export default function Gra() {
                     >
                       <Icon name="pin" /> Zatwierdź strzał
                     </button>
-                    <button
-                      className="hint-button"
-                      disabled={hintUsed || loading}
-                      onClick={() => setHintUsed(true)}
-                    >
-                      <Icon name="help" size={17} />
-                      {hintUsed
-                        ? "Podpowiedź wykorzystana"
-                        : "Pokaż podpowiedź"}
-                      {!hintUsed && <small>−{hintCost} pkt</small>}
-                    </button>
+                    {hintUsed ? (
+                      <div className="round-hint" role="status">
+                        <Icon name="help" size={17} />
+                        <div>
+                          <strong>
+                            Podpowiedź <small>−{hintCost} pkt</small>
+                          </strong>
+                          <p>
+                            {useStreet
+                              ? podpowiedzDoPanoramy(streetStatus.answer)
+                              : current.hint}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        className="hint-button"
+                        disabled={loading}
+                        onClick={() => setHintUsed(true)}
+                      >
+                        <Icon name="help" size={17} />
+                        Pokaż podpowiedź <small>−{hintCost} pkt</small>
+                      </button>
+                    )}
                   </div>
                 )}
               </>
@@ -605,106 +614,31 @@ export default function Gra() {
           </a>
         </footer>
       </main>
-      <dialog ref={modal} onClose={() => setDialog(null)} className="modal">
+      <dialog ref={modal} onClose={() => setHelpOpen(false)} className="modal">
         <button
           className="close"
           aria-label="Zamknij"
-          onClick={() => setDialog(null)}
+          onClick={() => setHelpOpen(false)}
         >
           <Icon name="close" />
         </button>
-        {dialog === "help" ? (
-          <>
-            <h2>Jak grać</h2>
-            <ol>
-              <li>Obejrzyj zdjęcie lub rozejrzyj się w panoramie.</li>
-              <li>Postaw pinezkę na mapie i zatwierdź strzał.</li>
-              <li>
-                Im bliżej celu, tym więcej punktów. Podpowiedź kosztuje{" "}
-                {hintCost} pkt.
-              </li>
-            </ol>
-            <p>
-              {hasGoogleMap
-                ? "Użyj przycisków + i −, żeby zobaczyć ulice. Pinezkę możesz przeciągnąć lub ponownie kliknąć mapę."
-                : "Mapę regionu obsłużysz też strzałkami. Aby przybliżyć konkretne ulice, włącz mapę Google."}
-            </p>
-            <button className="primary" onClick={() => setDialog(null)}>
-              Wracam do gry
-            </button>
-          </>
-        ) : (
-          <>
-            <h2>Mapa Google i Street View</h2>
-            <p>
-              Ten sam klucz Google Maps JavaScript API włącza mapę z ulicami i
-              panoramy 360°. Projekt Google Cloud musi mieć włączone
-              rozliczenia, a klucz dostęp dla tej domeny.
-            </p>
-            <p>
-              <a
-                href="https://developers.google.com/maps/documentation/javascript/get-api-key?hl=pl"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Jak utworzyć i ograniczyć klucz Google Maps
-              </a>
-            </p>
-            {liveMode ? (
-              <button
-                className="primary"
-                onClick={() => {
-                  setLiveMode(false);
-                  setDialog(null);
-                }}
-              >
-                Przełącz na zdjęcia
-              </button>
-            ) : apiKey ? (
-              <button
-                className="primary"
-                onClick={() => {
-                  setStreetStatus(null);
-                  setLiveMode(true);
-                  setDialog(null);
-                }}
-              >
-                Włącz panoramy Google
-              </button>
-            ) : (
-              <form onSubmit={activateStreet}>
-                <label htmlFor="googleKey">Klucz Google Maps</label>
-                <input
-                  id="googleKey"
-                  name="googleKey"
-                  type="password"
-                  autoComplete="off"
-                  spellCheck={false}
-                  defaultValue={apiKey}
-                  required
-                />
-                <button className="primary" type="submit">
-                  {hasGoogleMap
-                    ? "Włącz panoramy Google"
-                    : "Włącz mapę i panoramy Google"}
-                </button>
-              </form>
-            )}
-            {liveReady && !result && (
-              <button
-                className="hint-button"
-                onClick={() => {
-                  setShowPhoto(!showPhoto);
-                  setDialog(null);
-                }}
-              >
-                {showPhoto
-                  ? "Pokaż panoramę w bieżącej rundzie"
-                  : "Pokaż zdjęcie w bieżącej rundzie"}
-              </button>
-            )}
-          </>
-        )}
+        <h2>Jak grać</h2>
+        <ol>
+          <li>Obejrzyj zdjęcie lub rozejrzyj się w panoramie.</li>
+          <li>Postaw pinezkę na mapie i zatwierdź strzał.</li>
+          <li>
+            Im bliżej celu, tym więcej punktów. Podpowiedź kosztuje {hintCost}{" "}
+            pkt.
+          </li>
+        </ol>
+        <p>
+          {hasGoogleMap
+            ? "Użyj przycisków + i −, żeby zobaczyć ulice. Pinezkę możesz przeciągnąć lub ponownie kliknąć mapę."
+            : "Mapę regionu obsłużysz też klawiszami strzałek."}
+        </p>
+        <button className="primary" onClick={() => setHelpOpen(false)}>
+          Wracam do gry
+        </button>
       </dialog>
     </>
   );
