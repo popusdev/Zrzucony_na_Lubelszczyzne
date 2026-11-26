@@ -1,0 +1,134 @@
+Zdjęcia wykorzystane w projekcie
+
+Zdjęcia pomniejszono na potrzeby gry.
+
+field-01.jpg — Lubartów, Pałac Sanguszków
+Ania Poleszak · CC BY-SA 3.0 PL · https://creativecommons.org/licenses/by-sa/3.0/pl/
+https://commons.wikimedia.org/wiki/File:.Lubart%C3%B3w%2C_pa%C5%82ac_Sanguszk%C3%B3w..JPG
+
+field-02.jpg — Zamość, Rynek Wielki
+Centymetr · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Zamosc_rynek_ratusz.jpg
+
+field-03.jpg — Kazimierz Dolny, Rynek i studnia
+Olerys · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Kazimierz_Dolny._Rynek._Studnia.JPG
+
+field-04.jpg — Lublin, Brama Krakowska
+Grzegorz Polak · CC BY-SA 2.0 · https://creativecommons.org/licenses/by-sa/2.0/
+https://commons.wikimedia.org/wiki/File:Lublin_brama_krakowska.jpg
+
+field-05.jpg — Zwierzyniec, Kościół na wodzie
+Jacek Karczmarz · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0/
+https://commons.wikimedia.org/wiki/File:Zwierzyniec_kosciol_na_wodzie.jpg
+
+field-06.jpg — Kozłówka, Pałac Zamoyskich
+Autostopowicz · CC BY-SA 3.0 PL · https://creativecommons.org/licenses/by-sa/3.0/pl/
+https://commons.wikimedia.org/wiki/File:Koz%C5%82%C3%B3wka-pa%C5%82ac.JPG
+
+field-07.jpg — Nałęczów, Pałac Małachowskich
+Nutaj · CC BY-SA 3.0 PL · https://creativecommons.org/licenses/by-sa/3.0/pl/
+https://commons.wikimedia.org/wiki/File:PL_Na%C5%82%C4%99cz%C3%B3w_park_pa%C5%82ac_Ma%C5%82achowskich.jpg
+
+field-08.jpg — Puławy, Pałac Czartoryskich
+Aneta Pawska · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Pa%C5%82ac_Czartoryskich_w_Pu%C5%82awach.jpg
+
+field-09.jpg — Chełm, Bazylika na Górze Chełmskiej
+Akna · CC BY-SA 3.0 PL · https://creativecommons.org/licenses/by-sa/3.0/pl/
+https://commons.wikimedia.org/wiki/File:Che%C5%82m%2C_BAZYLIKA_NNMP.jpg
+
+field-10.jpg — Włodawa, Wielka Synagoga
+Adam Kołkowski · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Wielka_Synagoga_W%C5%82odawa_2023.jpg
+
+field-11.jpg — Janowiec, Ruiny zamku
+Bartek z Polski · CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+https://commons.wikimedia.org/wiki/File:Janowiec_zamek_2022.jpg
+
+field-12.jpg — Radzyń Podlaski, Pałac Potockich
+Danutar · CC BY-SA 3.0 PL · https://creativecommons.org/licenses/by-sa/3.0/pl/
+https://commons.wikimedia.org/wiki/File:Radzy%C5%84_Podlaski._Pa%C5%82ac_Potockich..jpg
+
+field-13.jpg — Rebizanty, Szumy na Tanwi
+Tomasz Zugaj · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Szumy_na_Tanwi.jpg
+
+field-14.jpg — Biała Podlaska, Ulica Zamkowa
+Grzegorz W. Tężycki · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
+https://commons.wikimedia.org/wiki/File:Biala-Podl-ul-Zamkowa.jpg
+
+Dane granic województwa
+https://github.com/ppatrzyk/polska-geojson
+
+react
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+react-dom
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+scheduler
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+

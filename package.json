@@ -1,0 +1,20 @@
+{
+  "name": "zrzucony-na-lubelszczyzne",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base ./"
+  },
+  "dependencies": {
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "vite": "7.3.1"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}
