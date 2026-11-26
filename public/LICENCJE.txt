@@ -132,3 +132,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+
+Nazwy i współrzędne miejscowości — GeoNames
+https://www.geonames.org/export/
+https://download.geonames.org/export/dump/PL.zip
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Wybrano rekordy miejscowości z województwa lubelskiego, ujednolicono nazwy w czterech powiatach miejskich i zaokrąglono współrzędne.

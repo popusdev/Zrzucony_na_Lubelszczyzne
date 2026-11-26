@@ -37,10 +37,13 @@ export function formatDistance(km) {
   );
 }
 
-// Im dalej od celu, tym szybciej spada wynik. Podpowiedź odejmuje punkty po obliczeniu wyniku.
+// Większość punktów zależy od dokładności w promieniu kilku kilometrów.
+// Mniejsza część daje punkty także za rozpoznanie okolicy.
 export function getRoundResult(guess, answer, hintUsed) {
   const distance = distanceBetween(guess, answer);
-  const score = Math.round(maxPoints * Math.exp(-distance / 25));
+  const punktyZaPrecyzje = 0.8 * Math.exp(-distance / 4);
+  const punktyZaOkolice = 0.2 * Math.exp(-distance / 35);
+  const score = Math.round(maxPoints * (punktyZaPrecyzje + punktyZaOkolice));
   const penalty = hintUsed ? hintCost : 0;
   const points = Math.max(0, score - penalty);
   return { distance, points };

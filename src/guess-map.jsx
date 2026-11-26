@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useId, useRef } from "react";
 import boundary from "./boundary.json" with { type: "json" };
 
 const bounds = { west: 21.56, north: 52.36, east: 24.19, south: 50.16 };
@@ -43,13 +43,56 @@ const grid = {
 };
 const initialCursor = { lat: 51.3, lng: 22.76 };
 
-export function GuessMap({ guess, onGuess, answer }) {
+function expeditionView(pairs, zoomed) {
+  const xs = pairs.flatMap(({ point, target }) => [point.x, target.x]);
+  const ys = pairs.flatMap(({ point, target }) => [point.y, target.y]);
+  if (!zoomed) {
+    xs.push(0, w);
+    ys.push(0, h);
+  }
+  const left = Math.min(...xs);
+  const right = Math.max(...xs);
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  const width = Math.max(zoomed ? 16 : w, (right - left) * 1.28);
+  const height = Math.max(zoomed ? 16 : h, (bottom - top) * 1.28);
+  return {
+    viewBox: `${(left + right - width) / 2} ${(top + bottom - height) / 2} ${width} ${height}`,
+    markerScale: Math.max(width, height) / w,
+  };
+}
+
+export function GuessMap({
+  guess,
+  onGuess,
+  answer,
+  expedition,
+  selectedRound,
+}) {
   const svgRef = useRef(null);
+  const patternId = useId();
+  const summary = Boolean(expedition);
+  const pairs = (expedition ?? []).map(
+    ({ guess, answer, nazwaMiejscowosci }, index) => ({
+      point: project(guess),
+      target: project(answer),
+      nazwaMiejscowosci,
+      number: index + 1,
+    }),
+  );
+  const highlighted = pairs[selectedRound];
+  const view = summary
+    ? expeditionView(highlighted ? [highlighted] : pairs, Boolean(highlighted))
+    : { viewBox: `0 0 ${w} ${h}`, markerScale: 1 };
+  const markerSize = view.markerScale;
+  const orderedPairs = highlighted
+    ? [...pairs.filter((pair) => pair !== highlighted), highlighted]
+    : pairs;
   const point = guess && project(guess);
   const target = answer && project(answer);
 
   function pick(event) {
-    if (answer) return;
+    if (summary || answer) return;
     const transform = svgRef.current.getScreenCTM();
     if (!transform) return;
     const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(
@@ -59,7 +102,7 @@ export function GuessMap({ guess, onGuess, answer }) {
   }
 
   function moveCursor(event) {
-    if (answer) return;
+    if (summary || answer) return;
     const steps = {
       ArrowLeft: [-1, 0],
       ArrowRight: [1, 0],
@@ -91,17 +134,23 @@ export function GuessMap({ guess, onGuess, answer }) {
     <svg
       ref={svgRef}
       className="regional-map"
-      viewBox={`0 0 ${w} ${h}`}
-      role="application"
-      aria-label="Mapa Lubelszczyzny. Kliknij lub użyj klawiszy strzałek, żeby ustawić pinezkę."
-      tabIndex={answer ? -1 : 0}
+      viewBox={view.viewBox}
+      role={summary ? "img" : "application"}
+      aria-label={
+        summary
+          ? highlighted
+            ? `Mapa wyprawy. Runda ${highlighted.number}: ${highlighted.nazwaMiejscowosci}.`
+            : "Mapa wyprawy z celami i strzałami wszystkich rund."
+          : "Mapa Lubelszczyzny. Kliknij lub użyj klawiszy strzałek, żeby ustawić pinezkę."
+      }
+      tabIndex={summary || answer ? -1 : 0}
       onClick={pick}
       onKeyDown={moveCursor}
-      data-locked={Boolean(answer)}
+      data-locked={summary || Boolean(answer)}
     >
       <defs>
         <pattern
-          id="map-dots"
+          id={patternId}
           viewBox="0 0 8 8"
           width="8"
           height="8"
@@ -112,50 +161,97 @@ export function GuessMap({ guess, onGuess, answer }) {
       </defs>
       <rect width={w} height={h} fill="#202e27" />
       <path d={path} fill="#344c3a" stroke="#81967b" strokeWidth="1.1" />
-      <path d={path} fill="url(#map-dots)" />
-      <g className="map-grid">
-        {grid.parallels.map((lat) => {
-          const { y } = project({ lat, lng: 0 });
+      <path d={path} fill={`url(#${patternId})`} />
+      {!highlighted && (
+        <g className="map-grid">
+          {grid.parallels.map((lat) => {
+            const { y } = project({ lat, lng: 0 });
+            return (
+              <g key={lat}>
+                <path d={`M0 ${y}H${w}`} />
+                <text x="7" y={y - 4}>
+                  {lat.toFixed(1)}°
+                </text>
+              </g>
+            );
+          })}
+          {grid.meridians.map((lng) => {
+            const { x } = project({ lat: 0, lng });
+            return (
+              <g key={lng}>
+                <path d={`M${x} 0V${h}`} />
+                <text x={x + 3} y={h - 7}>
+                  {lng.toFixed(1)}°
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      )}
+      {!highlighted &&
+        towns.map(([name, lat, lng, dx, dy]) => {
+          const { x, y } = project({ lat, lng });
           return (
-            <g key={lat}>
-              <path d={`M0 ${y}H${w}`} />
-              <text x="7" y={y - 4}>
-                {lat.toFixed(1)}°
-              </text>
-            </g>
-          );
-        })}
-        {grid.meridians.map((lng) => {
-          const { x } = project({ lat: 0, lng });
-          return (
-            <g key={lng}>
-              <path d={`M${x} 0V${h}`} />
-              <text x={x + 3} y={h - 7}>
-                {lng.toFixed(1)}°
-              </text>
-            </g>
-          );
-        })}
-      </g>
-      {towns.map(([name, lat, lng, dx, dy]) => {
-        const { x, y } = project({ lat, lng });
-        return (
-          <g
-            key={name}
-            className={name === "Lublin" ? "town main-town" : "town"}
-          >
-            <circle cx={x} cy={y} r="2.4" />
-            <text
-              x={x + dx}
-              y={y + dy}
-              textAnchor={dx < 0 ? "end" : "start"}
-              dominantBaseline="middle"
+            <g
+              key={name}
+              className={name === "Lublin" ? "town main-town" : "town"}
             >
-              {name}
-            </text>
-          </g>
-        );
-      })}
+              <circle cx={x} cy={y} r="2.4" />
+              <text
+                x={x + dx}
+                y={y + dy}
+                textAnchor={dx < 0 ? "end" : "start"}
+                dominantBaseline="middle"
+              >
+                {name}
+              </text>
+            </g>
+          );
+        })}
+      {orderedPairs.map((pair) => (
+        <g
+          key={pair.number}
+          opacity={highlighted && highlighted !== pair ? 0.24 : 1}
+        >
+          <title>{`Runda ${pair.number}: ${pair.nazwaMiejscowosci}`}</title>
+          <line
+            x1={pair.point.x}
+            y1={pair.point.y}
+            x2={pair.target.x}
+            y2={pair.target.y}
+            stroke="#edefde"
+            strokeWidth={1.5 * markerSize}
+            strokeDasharray={`${4 * markerSize} ${3 * markerSize}`}
+          />
+          <circle
+            cx={pair.point.x}
+            cy={pair.point.y}
+            r={3.4 * markerSize}
+            fill="#ffb16f"
+            stroke="#18221b"
+            strokeWidth={markerSize}
+          />
+          <circle
+            cx={pair.target.x}
+            cy={pair.target.y}
+            r={6 * markerSize}
+            fill="#d5f57b"
+            stroke="#18221b"
+            strokeWidth={markerSize}
+          />
+          <text
+            x={pair.target.x}
+            y={pair.target.y}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={7.8 * markerSize}
+            fontWeight="700"
+            fill="#18221b"
+          >
+            {pair.number}
+          </text>
+        </g>
+      ))}
       {target && point && (
         <line
           x1={point.x}

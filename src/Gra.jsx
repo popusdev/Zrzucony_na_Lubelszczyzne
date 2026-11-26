@@ -3,6 +3,7 @@ import { GuessMap } from "./guess-map";
 import { GoogleGuessMap } from "./google-guess-map";
 import { useGoogleMaps } from "./google-maps";
 import { StreetView } from "./street-view";
+import { najblizszaMiejscowosc } from "./miejscowosci";
 import { odczytajUstawieniaGoogle } from "./ustawienia-google";
 import { podpowiedzDoPanoramy } from "./losowanie-panoramy";
 import { photoSource, photoLicenseUrl } from "./locations";
@@ -11,7 +12,6 @@ import {
   getRoundResult,
   formatNumber,
   formatDistance,
-  maxPoints,
   hintCost,
 } from "./zasady-gry";
 
@@ -95,6 +95,7 @@ export default function Gra() {
   const [results, setResults] = useState([]);
   const [hintUsed, setHintUsed] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [selectedRound, setSelectedRound] = useState(null);
   const [googleAllowed, setGoogleAllowed] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const [liveMode, setLiveMode] = useState(false);
@@ -173,9 +174,19 @@ export default function Gra() {
     if (!guess || result || loading) return;
     const answer = useStreet ? streetStatus.answer : current;
     const roundResult = getRoundResult(guess, answer, hintUsed);
+    const nazwaMiejscowosci = useStreet
+      ? najblizszaMiejscowosc(answer)
+      : current.city;
     setResults([
       ...results,
-      { location: current, answer, street: useStreet, ...roundResult },
+      {
+        location: current,
+        guess,
+        answer,
+        street: useStreet,
+        nazwaMiejscowosci,
+        ...roundResult,
+      },
     ]);
   }
 
@@ -202,6 +213,7 @@ export default function Gra() {
     setResults([]);
     setIndex(0);
     setFinished(false);
+    setSelectedRound(null);
     resetRound();
   }
 
@@ -259,14 +271,14 @@ export default function Gra() {
             </p>
             <h1>
               {finished
-                ? "Wyprawa zakończona"
+                ? "Mapa wyprawy"
                 : result
                   ? "Miejsce odkryte"
                   : "Gdzie Cię zrzucono?"}
             </h1>
             <p className="intro-text">
               {finished
-                ? "Sprawdź swoje trafienia i rusz w kolejną trasę."
+                ? "Wybierz rundę, żeby przybliżyć cel i swój strzał."
                 : result
                   ? "Zobacz poprawną lokalizację i porównaj ją ze swoim trafieniem."
                   : "Wypatrz wskazówki i zaznacz miejsce na mapie."}
@@ -317,9 +329,7 @@ export default function Gra() {
             <div className="scene-top">
               <span className="scene-chip">
                 <span className="status-dot" />
-                {useStreet
-                  ? "Losowa panorama Street View"
-                  : "Tryb fotograficzny"}
+                {useStreet ? "Street View" : "Tryb fotograficzny"}
               </span>
               <span className="scene-round">
                 RUNDA {String(index + 1).padStart(2, "0")} /{" "}
@@ -378,17 +388,16 @@ export default function Gra() {
               </div>
             )}
             {finished && (
-              <div className="final-overlay">
-                <Icon name="trophy" size={38} />
-                <strong>
-                  {formatNumber(total)} <small>pkt</small>
-                </strong>
-                <span>
-                  z {formatNumber(rounds.length * maxPoints)} możliwych
-                </span>
-                <button className="primary" onClick={replay}>
-                  Zagraj ponownie
-                </button>
+              <div className="expedition-map">
+                <GuessMap expedition={results} selectedRound={selectedRound} />
+                <div className="expedition-legend" aria-label="Legenda mapy">
+                  <span>
+                    <i className="legend-target" /> Cel
+                  </span>
+                  <span>
+                    <i className="legend-guess" /> Twój strzał
+                  </span>
+                </div>
               </div>
             )}
           </section>
@@ -454,31 +463,55 @@ export default function Gra() {
               </div>
             )}
             {finished ? (
-              <ol className="recap">
-                {results.map((entry) => (
-                  <li key={entry.location.city}>
-                    <div>
-                      <strong>
-                        {entry.street ? "Losowa panorama" : entry.location.city}
-                      </strong>
-                      <span>{formatDistance(entry.distance)} od celu</span>
-                    </div>
-                    <b>{formatNumber(entry.points)} pkt</b>
-                  </li>
-                ))}
-              </ol>
+              <div className="expedition-controls">
+                <button
+                  className="expedition-all"
+                  type="button"
+                  aria-pressed={selectedRound === null}
+                  onClick={() => setSelectedRound(null)}
+                >
+                  Wszystkie rundy
+                </button>
+                <ol className="recap">
+                  {results.map((entry, nr) => (
+                    <li key={entry.location.photo}>
+                      <button
+                        type="button"
+                        className="recap-round"
+                        aria-pressed={selectedRound === nr}
+                        onClick={() => setSelectedRound(nr)}
+                      >
+                        <span
+                          className="recap-number"
+                          aria-label={`Runda ${nr + 1}`}
+                        >
+                          {nr + 1}
+                        </span>
+                        <span className="recap-place">
+                          <strong>{entry.nazwaMiejscowosci}</strong>
+                          <small>
+                            {formatDistance(entry.distance)} od celu
+                          </small>
+                        </span>
+                        <b>{formatNumber(entry.points)} pkt</b>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <button type="button" className="primary" onClick={replay}>
+                  Zagraj ponownie
+                </button>
+              </div>
             ) : (
               <>
                 {result ? (
                   <div className="answer" aria-live="polite">
                     <div className="answer-heading">
                       <span>
-                        <strong>
-                          {result.street ? "Losowa panorama" : current.city}
-                        </strong>
+                        <strong>{result.nazwaMiejscowosci}</strong>
                         <small>
                           {result.street
-                            ? `${result.answer.lat.toFixed(4)}, ${result.answer.lng.toFixed(4)}`
+                            ? "Najbliższa miejscowość"
                             : current.name}
                         </small>
                       </span>

@@ -28,6 +28,7 @@ ze zdjęciami i mapą województwa.
 | `src/locations.js` | Lista 14 miejsc ze współrzędnymi, zdjęciami i podpowiedziami |
 | `src/guess-map.jsx` | Mapa regionu dla trybu bez klucza |
 | `src/google-guess-map.jsx` | Mapa Google, pinezka gracza i odkrywanie celu |
+| `src/miejscowosci.js` | Wybór najbliższej miejscowości z lokalnych danych GeoNames po zatwierdzeniu strzału |
 | `src/losowanie-panoramy.js` | Losowanie z obrysu województwa, wyszukiwanie i odrzucanie powtórek |
 | `src/street-view.jsx` i `src/google-maps.js` | Panorama i wczytanie biblioteki Google |
 | `src/style.css` | Wygląd strony |
@@ -44,7 +45,8 @@ ze zdjęciami i mapą województwa.
    Przed zatwierdzeniem można jeszcze zmienić punkt.
 3. Po zatwierdzeniu `getRoundResult()` oblicza odległość w linii prostej
    za pomocą wzoru Haversine. Im dalej od celu, tym mniej punktów.
-   Trafienie w punkt daje 5 000 pkt, a podpowiedź kosztuje 500 pkt.
+   Trafienie w punkt daje 5 000 pkt. Precyzja ma większą wagę niż samo
+   rozpoznanie okolicy, a podpowiedź kosztuje 500 pkt.
 4. Gra pokazuje cel, odległość i ciekawostkę. Po piątej rundzie wyświetla
    podsumowanie.
 
@@ -93,3 +95,11 @@ przeglądarkowy ograniczony do Maps JavaScript API i adresu gry, np.
 
 Jeśli po maksymalnie ośmiu próbach nie ma odpowiedniej panoramy albo Google
 nie odpowiada, gra pokazuje zdjęcie i pozwala dokończyć rundę.
+
+Po strzale w Street View gra pokazuje najbliższą miejscowość według danych
+GeoNames (CC BY 4.0). To przybliżenie na podstawie współrzędnych punktów
+miejscowości. Wyznaczenie nazwy nie wysyła dodatkowych zapytań do Google.
+
+Po piątej rundzie mapa wyprawy pokazuje strzały i cele. Wybór rundy przybliża
+jej parę punktów, a przycisk „Wszystkie rundy” przywraca cały widok. Mapa
+wyprawy jest lokalnym rysunkiem SVG i nie wczytuje kolejnej Mapy Google.

@@ -194,8 +194,7 @@ h1 {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.score small,
-.final-overlay small {
+.score small {
   font-size: 0.56em;
   color: #c8d3c1;
   font-weight: 600;
@@ -609,50 +608,138 @@ h1 {
 .answer button {
   margin-top: 11px;
 }
-.recap {
-  flex: 1;
-  list-style: none;
-  margin: 0 0 14px;
-  padding: 0;
-}
-.recap li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 13px 0;
-  gap: 10px;
-  border-bottom: 1px solid var(--line);
-}
-.recap span {
-  display: block;
-  color: var(--muted);
-  font-size: 0.81rem;
-  margin-top: 3px;
-}
-.final-overlay {
+/* Podsumowanie używa lokalnej mapy SVG i tych samych punktów co rundy. */
+.expedition-map {
   position: absolute;
-  z-index: 3;
   inset: 0;
+  z-index: 3;
+  background: #202e27;
+}
+
+.expedition-legend {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #101a14e8;
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+
+.expedition-legend span {
+  display: flex;
   align-items: center;
-  gap: 9px;
-  background: #131d16dc;
-  color: var(--lime);
+  gap: 5px;
 }
-.final-overlay strong {
-  font-size: clamp(3rem, 8vw, 6rem);
-  letter-spacing: -0.065em;
-  line-height: 1;
+
+.expedition-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
 }
-.final-overlay span {
+
+.legend-target {
+  background: #d5f57b;
+}
+.legend-guess {
+  background: #ffb16f;
+}
+
+.expedition-controls {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.expedition-all,
+.recap-round {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
   color: var(--text);
 }
-.final-overlay button {
-  width: min(235px, 90%);
-  margin-top: 12px;
+
+.expedition-all {
+  padding: 6px;
+  font-size: 0.85rem;
 }
+
+.expedition-all[aria-pressed="true"],
+.recap-round[aria-pressed="true"] {
+  background: #34452c;
+  border-color: #8ba663;
+}
+
+.recap {
+  display: grid;
+  align-content: start;
+  flex: 1;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recap-round {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: clamp(3px, 0.85dvh, 9px) 7px;
+  text-align: left;
+}
+
+.recap-round:hover,
+.expedition-all:hover {
+  border-color: #aec978;
+}
+
+.recap-number {
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #d5f57b;
+  color: #18221b;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.recap-place small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+@media (max-width: 760px) {
+  .recap-round {
+    font-size: 0.82rem;
+  }
+
+  .recap-number {
+    width: 17px;
+    height: 17px;
+  }
+
+  .recap-place {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+
+  .recap-place small {
+    font-size: 0.7rem;
+  }
+}
+
 .footer {
   display: flex;
   align-items: center;
