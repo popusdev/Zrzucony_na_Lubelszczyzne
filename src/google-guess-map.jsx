@@ -7,11 +7,34 @@ function makeMarker(AdvancedMarkerElement, PinElement, title, background) {
   marker.append(
     new PinElement({
       background,
-      borderColor: "#203225",
-      glyphColor: "#203225",
+      borderColor: "#fff",
+      glyphColor: "#fff",
     }),
   );
   return marker;
+}
+
+function makeRoundPins(mapLib, markerLib) {
+  const { AdvancedMarkerElement, PinElement } = markerLib;
+  return {
+    player: makeMarker(AdvancedMarkerElement, PinElement, "Twój strzał", "#bd601f"),
+    target: makeMarker(AdvancedMarkerElement, PinElement, "Właściwa lokalizacja", "#244d72"),
+    line: new mapLib.Polyline({
+      clickable: false,
+      geodesic: true,
+      strokeColor: "#41576b",
+      strokeWeight: 3,
+    }),
+  };
+}
+
+function showRoundPins({ player, target, line }, map, guess, answer) {
+  if (guess) player.position = guess;
+  player.map = guess ? map : null;
+  if (answer) target.position = answer;
+  target.map = answer ? map : null;
+  if (guess && answer) line.setPath([guess, answer]);
+  line.setMap(guess && answer ? map : null);
 }
 
 export function GoogleGuessMap({
@@ -20,6 +43,10 @@ export function GoogleGuessMap({
   guess,
   answer,
   onGuess,
+  canGuess,
+  expedition,
+  selectedRound,
+  onReady,
   onError,
 }) {
   const container = useRef(null);
@@ -44,27 +71,10 @@ export function GoogleGuessMap({
           zoomControl: true,
           gestureHandling: "cooperative",
         });
-        const { AdvancedMarkerElement, PinElement } = markerLib;
-        const player = makeMarker(
-          AdvancedMarkerElement,
-          PinElement,
-          "Twój strzał",
-          "#ffb16f",
-        );
-        const target = makeMarker(
-          AdvancedMarkerElement,
-          PinElement,
-          "Właściwa lokalizacja",
-          "#dcf78c",
-        );
-        const line = new mapLib.Polyline({
-          clickable: false,
-          geodesic: true,
-          strokeColor: "#314f37",
-          strokeWeight: 3,
-        });
-        created = { map, player, target, line };
+        const pins = makeRoundPins(mapLib, markerLib);
+        created = { map, pins, mapLib, markerLib };
         setControls(created);
+        onReady();
       })
       .catch(() => {
         if (active) onError();
@@ -72,61 +82,67 @@ export function GoogleGuessMap({
 
     return () => {
       active = false;
-      if (created) {
-        created.player.map = null;
-        created.target.map = null;
-        created.line.setMap(null);
-      }
+      if (created) showRoundPins(created.pins, null);
       element.replaceChildren();
     };
-  }, [maps, onError]);
+  }, [maps, onReady, onError]);
 
   useEffect(() => {
-    controls?.map.fitBounds(region, 14);
-  }, [controls, round]);
+    if (!controls || expedition) return;
+    controls.map.fitBounds(region, 14);
+  }, [controls, round, expedition]);
 
   useEffect(() => {
     if (!controls) return;
-    const { map, player } = controls;
-    player.gmpDraggable = !answer;
-    if (answer) return;
+    const { map, pins } = controls;
+    pins.player.gmpDraggable = canGuess;
+    if (!canGuess) return;
     // Kliknięcie i przeciągnięcie pinezki podają dokładne współrzędne.
     const choose = (event) => {
       if (event.latLng) onGuess(event.latLng.toJSON());
     };
     const click = map.addListener("click", choose);
-    const drag = player.addListener("dragend", choose);
+    const drag = pins.player.addListener("dragend", choose);
     return () => {
       click.remove();
       drag.remove();
     };
-  }, [controls, answer, onGuess]);
+  }, [controls, canGuess, onGuess]);
 
   useEffect(() => {
     if (!controls) return;
-    const { map, player, target, line } = controls;
-    if (guess) player.position = guess;
-    player.map = guess ? map : null;
-    if (answer) target.position = { lat: answer.lat, lng: answer.lng };
-    target.map = answer ? map : null;
-    if (answer && guess) {
-      const correctPoint = { lat: answer.lat, lng: answer.lng };
-      line.setPath([guess, correctPoint]);
-      line.setMap(map);
-      const bounds = new maps.LatLngBounds();
-      bounds.extend(guess);
-      bounds.extend(correctPoint);
-      map.fitBounds(bounds, 48);
-    } else {
-      line.setMap(null);
+    const { map, pins, mapLib, markerLib } = controls;
+    const bounds = new maps.LatLngBounds();
+
+    if (expedition) {
+      // Podsumowanie dodaje pinezki do tej samej mapy, która służyła do gry.
+      showRoundPins(pins, null);
+      const rounds =
+        selectedRound === null ? expedition : [expedition[selectedRound]];
+      const recapPins = rounds.map(({ guess, answer }) => {
+        const pair = makeRoundPins(mapLib, markerLib);
+        showRoundPins(pair, map, guess, answer);
+        bounds.extend(guess);
+        bounds.extend(answer);
+        return pair;
+      });
+      map.fitBounds(bounds, 40);
+      return () => recapPins.forEach((pair) => showRoundPins(pair, null));
     }
-  }, [controls, maps, guess, answer]);
+
+    showRoundPins(pins, map, guess, answer);
+    if (guess && answer) {
+      bounds.extend(guess);
+      bounds.extend(answer);
+      map.fitBounds(bounds, 40);
+    }
+  }, [controls, maps, guess, answer, expedition, selectedRound]);
 
   return (
     <div
       ref={container}
       className="google-guess-map"
-      aria-label="Interaktywna mapa Google do wskazania miejsca"
+      aria-label={expedition ? "Mapa wyprawy w Mapach Google" : "Interaktywna mapa Google do wskazania miejsca"}
     />
   );
 }

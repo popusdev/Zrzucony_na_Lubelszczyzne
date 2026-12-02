@@ -3,13 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101611" />
-    <meta name="google-site-verification" content="pVE4sx7JaoVSFjPSmluvY-peTtMyZqjLNBDcQKEs5II" />
     <meta
       name="description"
       content="Zgadnij, gdzie jesteś. Gra geograficzna po województwie lubelskim."
     />
-    <title>Zrzucony na Lubelszczyznę</title>
+    <title>Gdzie jestem?</title>
+    <script>
+      // Ustaw kolor przed wyświetleniem strony, żeby nie migało jasne tło.
+      try {
+        if (localStorage.getItem("gdzie-jestem:theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch {
+        // Domyślnie strona ma jasny motyw.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -3,7 +3,7 @@ import { znajdzPanorame } from "./losowanie-panoramy";
 
 export function StreetView({
   maps,
-  location,
+  request,
   active,
   onStatus,
   onGoogleBlocked,
@@ -28,8 +28,7 @@ export function StreetView({
       return;
     }
 
-    // Powrót ze zdjęcia w tej samej rundzie pokazuje tę samą panoramę.
-    if (viewer.current && aktualnaPanorama.current?.location === location) {
+    if (viewer.current && aktualnaPanorama.current?.request === request) {
       viewer.current.setVisible(true);
       onStatus(aktualnaPanorama.current);
       return;
@@ -39,7 +38,7 @@ export function StreetView({
     const timer = window.setTimeout(() => {
       controller.abort();
       onStatus({
-        error: "Google nie odpowiedziało na czas. Zagraj ze zdjęciem.",
+        error: "Street View nie odpowiedziało na czas.",
       });
     }, 12000);
 
@@ -55,7 +54,7 @@ export function StreetView({
         if (!miejsce) {
           onStatus({
             error:
-              "Nie znaleziono nowej panoramy. W tej rundzie zagraj ze zdjęciem.",
+              "Nie znaleziono nowej panoramy.",
           });
           return;
         }
@@ -75,7 +74,7 @@ export function StreetView({
         viewer.current.setZoom(0);
         viewer.current.setVisible(true);
         wykorzystane.current.push(miejsce);
-        aktualnaPanorama.current = { location, answer: miejsce.answer };
+        aktualnaPanorama.current = { request, answer: miejsce.answer };
         onStatus(aktualnaPanorama.current);
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -83,7 +82,7 @@ export function StreetView({
           onGoogleBlocked();
         } else {
           onStatus({
-            error: "Street View nie jest teraz dostępne. Zagraj ze zdjęciem.",
+            error: "Street View chwilowo nie odpowiada.",
           });
         }
       } finally {
@@ -96,7 +95,7 @@ export function StreetView({
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [maps, location, active, onStatus, onGoogleBlocked]);
+  }, [maps, request, active, onStatus, onGoogleBlocked]);
 
   return (
     <div

@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { GuessMap } from "./guess-map";
 import { GoogleGuessMap } from "./google-guess-map";
 import { useGoogleMaps } from "./google-maps";
 import { StreetView } from "./street-view";
 import { najblizszaMiejscowosc } from "./miejscowosci";
 import { odczytajUstawieniaGoogle } from "./ustawienia-google";
 import { podpowiedzDoPanoramy } from "./losowanie-panoramy";
-import { photoSource, photoLicenseUrl } from "./locations";
 import {
-  drawRounds,
   getRoundResult,
   formatNumber,
   formatDistance,
@@ -16,22 +13,10 @@ import {
 } from "./zasady-gry";
 
 const icons = {
-  compass: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
-    </>
-  ),
   pin: (
     <>
       <path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z" />
       <circle cx="12" cy="10" r="2.5" />
-    </>
-  ),
-  layers: (
-    <>
-      <path d="m12 3 9 5-9 5-9-5 9-5Z" />
-      <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
     </>
   ),
   help: (
@@ -45,11 +30,11 @@ const icons = {
       <path d="M8 21h8m-4-4v4M7 4h10v5c0 5-2.5 7-5 7s-5-2-5-7V4Zm0 2H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5" />
     </>
   ),
-  photo: (
+  moon: <path d="M20.5 14.5A8.8 8.8 0 0 1 9.5 3.5a8.8 8.8 0 1 0 11 11Z" />,
+  sun: (
     <>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <circle cx="9" cy="9" r="1.5" />
-      <path d="m3 17 5-4 3 2 4-4 6 6" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
     </>
   ),
   close: <path d="m6 6 12 12M18 6 6 18" />,
@@ -75,59 +60,53 @@ function Icon({ name, size = 19 }) {
 }
 
 const presetKey = import.meta.env.VITE_GOOGLE_MAPS_KEY?.trim() || "";
-const lastRoundsKey = "lubelszczyzna:last-rounds";
 const base = import.meta.env.BASE_URL;
+const themeKey = "gdzie-jestem:theme";
 
-function initialRounds() {
-  try {
-    const previous = JSON.parse(sessionStorage.getItem(lastRoundsKey));
-    return drawRounds(Array.isArray(previous) ? previous : []);
-  } catch {
-    return drawRounds();
-  }
-}
+const roundsPerGame = 5;
 
 export default function Gra() {
   // Stan gry zmienia się po kliknięciu mapy, zatwierdzeniu strzału lub rozpoczęciu nowej serii.
-  const [rounds, setRounds] = useState(initialRounds);
   const [index, setIndex] = useState(0);
+  const [panoramaRequest, setPanoramaRequest] = useState(0);
   const [guess, setGuess] = useState(null);
   const [results, setResults] = useState([]);
   const [hintUsed, setHintUsed] = useState(false);
   const [finished, setFinished] = useState(false);
   const [selectedRound, setSelectedRound] = useState(null);
-  const [googleAllowed, setGoogleAllowed] = useState(false);
-  const [apiKey, setApiKey] = useState("");
-  const [liveMode, setLiveMode] = useState(false);
+  const [apiKey, setApiKey] = useState(null);
+  const [mapReady, setMapReady] = useState(false);
   const [streetStatus, setStreetStatus] = useState(null);
   const [mapFailed, setMapFailed] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [showPhoto, setShowPhoto] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem(themeKey) === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
   const modal = useRef(null);
+  const darkTheme = theme === "dark";
+  const themeLabel = darkTheme ? "Włącz jasny motyw" : "Włącz ciemny motyw";
 
-  const current = rounds[index];
   const result = results[index];
-  const google = useGoogleMaps(googleAllowed && !mapFailed ? apiKey : "");
+  const google = useGoogleMaps(apiKey && !mapFailed ? apiKey : "");
   const maps = google?.maps;
-  const hasGoogleMap = Boolean(maps);
   const total = results.reduce((sum, round) => sum + round.points, 0);
-  const wantsStreet =
-    googleAllowed && !mapFailed && (result ? result.street : liveMode);
-  const liveReady =
-    wantsStreet &&
-    Boolean(maps) &&
-    streetStatus?.location === current &&
-    Boolean(streetStatus.answer);
-  const streetError =
-    wantsStreet &&
-    (google?.error
-      ? "Street View jest teraz niedostępne. Możesz zagrać ze zdjęciem."
-      : streetStatus?.error);
-  const loading = wantsStreet && !showPhoto && !liveReady && !streetError;
-  const useStreet = liveReady && !showPhoto;
-  const displayPhoto = !useStreet;
-  const changeStreetStatus = useCallback(setStreetStatus, []);
+  const serviceUnavailable = apiKey === "" || Boolean(google?.error) || mapFailed;
+  const roundReady = Boolean(maps && mapReady && streetStatus?.answer);
   const handleMapError = useCallback(() => setMapFailed(true), []);
+  const handleMapReady = useCallback(() => setMapReady(true), []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(themeKey, theme);
+    } catch {
+      // Motyw działa także wtedy, gdy przeglądarka blokuje zapis ustawień.
+    }
+  }, [theme]);
 
   // Po wejściu na stronę odczytujemy jednorazowo konfigurację Map Google.
   useEffect(() => {
@@ -138,20 +117,12 @@ export default function Gra() {
           signal: controller.signal,
           cache: "no-store",
         });
-        if (!response.ok) return;
+        if (!response.ok) throw new Error();
         const settings = await response.json();
-        const { wlaczone, klucz: key } = odczytajUstawieniaGoogle(
-          settings,
-          presetKey,
-        );
-        if (controller.signal.aborted || !wlaczone) return;
-        setGoogleAllowed(true);
-        if (key) {
-          setApiKey(key);
-          setLiveMode(true);
-        }
+        const { klucz } = odczytajUstawieniaGoogle(settings, presetKey);
+        if (!controller.signal.aborted) setApiKey(klucz);
       } catch {
-        // Photo mode remains available when the configuration file is missing.
+        if (!controller.signal.aborted) setApiKey("");
       }
     }
     loadSettings();
@@ -159,73 +130,46 @@ export default function Gra() {
   }, []);
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(
-        lastRoundsKey,
-        JSON.stringify(rounds.map(({ photo }) => photo)),
-      );
-    } catch {
-      // Rounds remain randomized if browser storage is unavailable.
-    }
-  }, [rounds]);
-
-  useEffect(() => {
     if (helpOpen && !modal.current.open) modal.current.showModal();
     if (!helpOpen && modal.current.open) modal.current.close();
   }, [helpOpen]);
 
   function submitGuess() {
-    if (!guess || result || loading) return;
-    const answer = useStreet ? streetStatus.answer : current;
-    const roundResult = getRoundResult(guess, answer, hintUsed);
-    const nazwaMiejscowosci = useStreet
-      ? najblizszaMiejscowosc(answer)
-      : current.city;
+    if (!guess || result || !roundReady) return;
+    const { answer } = streetStatus;
     setResults([
       ...results,
       {
-        location: current,
         guess,
         answer,
-        street: useStreet,
-        nazwaMiejscowosci,
-        ...roundResult,
+        nazwaMiejscowosci: najblizszaMiejscowosc(answer),
+        ...getRoundResult(guess, answer, hintUsed),
       },
     ]);
   }
 
-  function resetRound() {
+  function loadPanorama() {
     setGuess(null);
     setHintUsed(false);
-    setShowPhoto(false);
+    setStreetStatus(null);
+    setPanoramaRequest((request) => request + 1);
   }
 
-  // Ostatnia runda otwiera podsumowanie. Przed każdą inną rundą zdejmujemy pinezkę.
   function goNext() {
-    if (index + 1 === rounds.length) {
+    if (index + 1 === roundsPerGame) {
       setFinished(true);
     } else {
-      resetRound();
-      setStreetStatus(null);
       setIndex(index + 1);
+      loadPanorama();
     }
   }
 
   function replay() {
-    setStreetStatus(null);
-    setRounds(drawRounds(rounds.map(({ photo }) => photo)));
     setResults([]);
     setIndex(0);
     setFinished(false);
     setSelectedRound(null);
-    resetRound();
-  }
-
-  function przelaczWidok() {
-    setLiveMode(!(liveMode && !showPhoto));
-    setShowPhoto(false);
-    setGuess(null);
-    if (streetStatus?.error && !liveMode) setStreetStatus(null);
+    loadPanorama();
   }
 
   return (
@@ -235,16 +179,23 @@ export default function Gra() {
           <a
             className="brand"
             href="./"
-            aria-label="Zrzucony na Lubelszczyznę, strona startowa"
+            aria-label="Gdzie jestem? — strona startowa"
           >
             <span className="brand-mark">
-              <Icon name="compass" size={26} />
+              <Icon name="pin" size={20} />
             </span>
-            <span>
-              ZRZUCONY<span className="brand-detail"> NA LUBELSZCZYZNĘ</span>
-            </span>
+            <span>Gdzie jestem?</span>
           </a>
           <div className="top-actions">
+            <button
+              type="button"
+              className="quiet-button theme-button"
+              aria-label={themeLabel}
+              title={themeLabel}
+              onClick={() => setTheme(darkTheme ? "light" : "dark")}
+            >
+              <Icon name={darkTheme ? "sun" : "moon"} />
+            </button>
             <button className="mode-button replay-button" onClick={replay}>
               Zagraj ponownie
             </button>
@@ -254,46 +205,25 @@ export default function Gra() {
             >
               <Icon name="help" /> <span>Jak grać</span>
             </button>
-            {googleAllowed &&
-              apiKey &&
-              !mapFailed &&
-              !google?.error &&
-              (!result || finished) && (
-                <button
-                  type="button"
-                  className="mode-button"
-                  onClick={przelaczWidok}
-                >
-                  <Icon name={liveMode && !showPhoto ? "photo" : "layers"} />
-                  <span>
-                    {liveMode && !showPhoto
-                      ? "Przełącz na zdjęcia"
-                      : "Przełącz na Street View"}
-                  </span>
-                </button>
-              )}
           </div>
         </div>
       </header>
       <main className="shell">
         <section className="intro">
           <div>
-            <p className="region">
-              <Icon name="pin" size={16} /> WOJEWÓDZTWO LUBELSKIE
-            </p>
             <h1>
               {finished
                 ? "Mapa wyprawy"
                 : result
                   ? "Miejsce odkryte"
-                  : "Gdzie Cię zrzucono?"}
+                  : "Zgadnij miejsce"}
             </h1>
             <p className="intro-text">
               {finished
                 ? "Wybierz rundę, żeby przybliżyć cel i swój strzał."
                 : result
                   ? "Zobacz poprawną lokalizację i porównaj ją ze swoim trafieniem."
-                  : "Wypatrz wskazówki i zaznacz miejsce na mapie."}
+                  : "Rozejrzyj się i wskaż miejsce w województwie lubelskim."}
             </p>
           </div>
           <div className="score" aria-label={`Łączny wynik ${total} punktów`}>
@@ -301,7 +231,7 @@ export default function Gra() {
               <Icon name="trophy" size={22} />
             </span>
             <span>
-              <span className="score-label">ŁĄCZNY WYNIK</span>
+              <span className="score-label">Wynik</span>
               <strong>
                 {formatNumber(total)} <small>pkt</small>
               </strong>
@@ -310,152 +240,18 @@ export default function Gra() {
         </section>
         <div className="game-grid">
           <section className="scene" aria-label="Widok miejsca">
-            <img
-              className="scene-photo"
-              key={current.photo}
-              src={`${base}media/field-${current.photo}.jpg`}
-              alt="Widok miejsca do odgadnięcia"
-            />
             {maps && (
-              <div className="live-layer" data-visible={useStreet}>
+              <div
+                className="live-layer"
+                data-visible={!finished && Boolean(streetStatus?.answer)}
+              >
                 <StreetView
                   maps={maps}
-                  active={wantsStreet && !finished}
-                  location={current}
-                  onStatus={changeStreetStatus}
+                  active={!finished}
+                  request={panoramaRequest}
+                  onStatus={setStreetStatus}
                   onGoogleBlocked={handleMapError}
                 />
-              </div>
-            )}
-            {displayPhoto && (
-              <>
-                <div className="photo-shade" />
-                <div className="reticle" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </div>
-              </>
-            )}
-            <div className="scene-top">
-              <span className="scene-chip">
-                <span className="status-dot" />
-                {useStreet ? "Street View" : "Tryb fotograficzny"}
-              </span>
-              <span className="scene-round">
-                RUNDA {String(index + 1).padStart(2, "0")} /{" "}
-                {String(rounds.length).padStart(2, "0")}
-              </span>
-            </div>
-            {(loading || (streetError && !showPhoto)) && !finished && (
-              <div className="street-status" role="status">
-                {loading
-                  ? "Losowanie panoramy w województwie lubelskim…"
-                  : streetError}
-                {loading && (
-                  <button
-                    className="quiet-button"
-                    onClick={() => setShowPhoto(true)}
-                  >
-                    Graj ze zdjęciem
-                  </button>
-                )}
-              </div>
-            )}
-            {displayPhoto && (
-              <div className="photo-credit">
-                <Icon name="photo" size={14} /> {current.author} ·{" "}
-                <a
-                  href={photoLicenseUrl(current)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {current.license}
-                </a>{" "}
-                · pomniejszone
-                {result && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <a
-                      href={photoSource(current)}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Wikimedia Commons
-                    </a>
-                  </>
-                )}
-              </div>
-            )}
-            {finished && (
-              <div className="expedition-map">
-                <GuessMap expedition={results} selectedRound={selectedRound} />
-                <div className="expedition-legend" aria-label="Legenda mapy">
-                  <span>
-                    <i className="legend-target" /> Cel
-                  </span>
-                  <span>
-                    <i className="legend-guess" /> Twój strzał
-                  </span>
-                </div>
-              </div>
-            )}
-          </section>
-
-          <aside className="panel" aria-label="Mapa i wynik rundy">
-            <div className="panel-head">
-              <div className="panel-mark">
-                <Icon name={finished ? "trophy" : "pin"} size={21} />
-              </div>
-              <div>
-                <h2>
-                  {finished
-                    ? "Twoje trafienia"
-                    : hasGoogleMap
-                      ? "Mapa Google"
-                      : "Mapa regionu"}
-                </h2>
-                <p>
-                  {finished
-                    ? "Podsumowanie pięciu rund"
-                    : hasGoogleMap
-                      ? "Przybliż mapę i wskaż dokładne miejsce"
-                      : "Wskaż położenie na mapie"}
-                </p>
-              </div>
-            </div>
-            <div className="atlas" hidden={finished}>
-              {hasGoogleMap ? (
-                <GoogleGuessMap
-                  maps={maps}
-                  round={current}
-                  guess={guess}
-                  onGuess={setGuess}
-                  answer={result?.answer}
-                  onError={handleMapError}
-                />
-              ) : (
-                <>
-                  <GuessMap
-                    guess={guess}
-                    onGuess={setGuess}
-                    answer={result?.answer}
-                  />
-                  <span className="north" aria-hidden="true">
-                    N <span>▲</span>
-                  </span>
-                </>
-              )}
-            </div>
-            {!finished && !hasGoogleMap && (
-              <div className="map-note">
-                {google?.error || mapFailed
-                  ? "Usługi Google są niedostępne. Możesz zagrać ze zdjęciami i mapą regionu."
-                  : apiKey
-                    ? "Ładowanie mapy Google…"
-                    : "Tryb fotograficzny"}
               </div>
             )}
             {finished ? (
@@ -470,7 +266,7 @@ export default function Gra() {
                 </button>
                 <ol className="recap">
                   {results.map((entry, nr) => (
-                    <li key={entry.location.photo}>
+                    <li key={nr}>
                       <button
                         type="button"
                         className="recap-round"
@@ -500,39 +296,94 @@ export default function Gra() {
               </div>
             ) : (
               <>
+                <div className="scene-top">
+                  <span className="scene-chip">Street View</span>
+                  <span className="scene-round">
+                    Runda {index + 1} z {roundsPerGame}
+                  </span>
+                </div>
+                {(serviceUnavailable || !streetStatus?.answer) && (
+                  <div className="street-status" role="status">
+                    {serviceUnavailable
+                      ? "Street View jest teraz niedostępne."
+                      : streetStatus?.error || (maps
+                          ? "Losowanie panoramy w województwie lubelskim…"
+                          : "Ładowanie Street View…")}
+                    {serviceUnavailable ? (
+                      <button
+                        className="quiet-button"
+                        onClick={() => window.location.reload()}
+                      >
+                        Odśwież stronę
+                      </button>
+                    ) : streetStatus?.error && (
+                      <button className="quiet-button" onClick={loadPanorama}>
+                        Wylosuj ponownie
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+
+          <aside className="panel" aria-label="Mapa i wynik rundy">
+            <div className="panel-head">
+              <div className="panel-mark">
+                <Icon name="pin" size={21} />
+              </div>
+              <div>
+                <h2>Mapa Google</h2>
+                <p>{finished ? "Strzały i cele z wyprawy" : "Przybliż mapę i wskaż dokładne miejsce"}</p>
+              </div>
+            </div>
+            <div className="atlas">
+              {maps ? (
+                <GoogleGuessMap
+                  maps={maps}
+                  round={panoramaRequest}
+                  guess={guess}
+                  onGuess={setGuess}
+                  answer={result?.answer}
+                  canGuess={roundReady && !result && !finished}
+                  expedition={finished ? results : null}
+                  selectedRound={selectedRound}
+                  onReady={handleMapReady}
+                  onError={handleMapError}
+                />
+              ) : (
+                <div className="map-placeholder">
+                  {serviceUnavailable ? "Mapa jest teraz niedostępna." : "Ładowanie mapy…"}
+                </div>
+              )}
+              {finished && (
+                <div className="expedition-legend" aria-label="Legenda mapy">
+                  <span><i className="legend-target" /> Cel</span>
+                  <span><i className="legend-guess" /> Twój strzał</span>
+                </div>
+              )}
+            </div>
+            {!finished && (
+              <>
                 {result ? (
                   <div className="answer" aria-live="polite">
                     <div className="answer-heading">
                       <span>
                         <strong>{result.nazwaMiejscowosci}</strong>
-                        <small>
-                          {result.street
-                            ? "Najbliższa miejscowość"
-                            : current.name}
-                        </small>
+                        <small>Najbliższa miejscowość</small>
                       </span>
                       <b>+{formatNumber(result.points)} pkt</b>
                     </div>
-                    <p>
-                      {formatDistance(result.distance)} od celu.{" "}
-                      {!result.street && current.fact}
-                    </p>
-                    {result.street && (
-                      <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${result.answer.lat},${result.answer.lng}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Otwórz punkt w Mapach Google
-                      </a>
-                    )}
-                    {!result.street && current.source && (
-                      <a href={current.source} target="_blank" rel="noreferrer">
-                        Dowiedz się więcej
-                      </a>
-                    )}
+                    <p>{formatDistance(result.distance)} od celu.</p>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${result.answer.lat},${result.answer.lng}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Otwórz punkt w Mapach Google
+                    </a>
                     <button className="primary" onClick={goNext}>
-                      {index + 1 < rounds.length
+                      {index + 1 < roundsPerGame
                         ? "Następna runda"
                         : "Zobacz podsumowanie"}
                     </button>
@@ -543,11 +394,13 @@ export default function Gra() {
                       <span className={guess ? "small-dot set" : "small-dot"} />
                       {guess
                         ? "Pinezka ustawiona. Możesz ją przesunąć."
-                        : "Kliknij mapę, aby ustawić pinezkę."}
+                        : roundReady
+                          ? "Kliknij mapę, aby ustawić pinezkę."
+                          : "Runda rozpocznie się po wczytaniu panoramy i mapy."}
                     </p>
                     <button
                       className="primary"
-                      disabled={!guess || loading}
+                      disabled={!guess || !roundReady}
                       onClick={submitGuess}
                     >
                       <Icon name="pin" /> Zatwierdź strzał
@@ -559,17 +412,13 @@ export default function Gra() {
                           <strong>
                             Podpowiedź <small>−{hintCost} pkt</small>
                           </strong>
-                          <p>
-                            {useStreet
-                              ? podpowiedzDoPanoramy(streetStatus.answer)
-                              : current.hint}
-                          </p>
+                          <p>{podpowiedzDoPanoramy(streetStatus.answer)}</p>
                         </div>
                       </div>
                     ) : (
                       <button
                         className="hint-button"
-                        disabled={loading}
+                        disabled={!roundReady}
                         onClick={() => setHintUsed(true)}
                       >
                         <Icon name="help" size={17} />
@@ -582,13 +431,13 @@ export default function Gra() {
             )}
             <div
               className="panel-footer"
-              aria-label={`Runda ${index + 1} z ${rounds.length}`}
+              aria-label={`Runda ${index + 1} z ${roundsPerGame}`}
             >
               <span>{finished ? "Ukończono" : "Postęp"}</span>
               <div className="segments">
-                {rounds.map((location, i) => (
+                {Array.from({ length: roundsPerGame }, (_, i) => (
                   <i
-                    key={location.city}
+                    key={i}
                     data-state={
                       results[i] ? "done" : i === index ? "active" : "pending"
                     }
@@ -596,23 +445,12 @@ export default function Gra() {
                 ))}
               </div>
               <span>
-                {results.length}/{rounds.length}
+                {results.length}/{roundsPerGame}
               </span>
             </div>
           </aside>
         </div>
-        <footer className="footer">
-          <span>
-            <Icon name="compass" size={17} /> Zrzucony na Lubelszczyznę
-          </span>
-          <a
-            href="https://github.com/ppatrzyk/polska-geojson"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Dane granic województwa
-          </a>
-        </footer>
+        <footer className="footer">Igor Popek 5T</footer>
       </main>
       <dialog ref={modal} onClose={() => setHelpOpen(false)} className="modal">
         <button
@@ -624,7 +462,7 @@ export default function Gra() {
         </button>
         <h2>Jak grać</h2>
         <ol>
-          <li>Obejrzyj zdjęcie lub rozejrzyj się w panoramie.</li>
+          <li>Rozejrzyj się w panoramie Street View.</li>
           <li>Postaw pinezkę na mapie i zatwierdź strzał.</li>
           <li>
             Im bliżej celu, tym więcej punktów. Podpowiedź kosztuje {hintCost}{" "}
@@ -632,9 +470,7 @@ export default function Gra() {
           </li>
         </ol>
         <p>
-          {hasGoogleMap
-            ? "Użyj przycisków + i −, żeby zobaczyć ulice. Pinezkę możesz przeciągnąć lub ponownie kliknąć mapę."
-            : "Mapę regionu obsłużysz też klawiszami strzałek."}
+          Użyj przycisków + i −, żeby zobaczyć ulice. Pinezkę możesz przeciągnąć lub ponownie kliknąć mapę.
         </p>
         <button className="primary" onClick={() => setHelpOpen(false)}>
           Wracam do gry
